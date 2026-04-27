@@ -5,7 +5,9 @@
   "scripts": {
     "start": "node server.js",
     "build": "npm install --prefix frontend && npm run build --prefix frontend",
-    "dev": "node server.js"
+    "server": "nodemon server.js",
+    "client": "npm run dev --prefix frontend",
+    "dev": "concurrently \"npm run server\" \"npm run client\""
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -17,5 +19,9 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "nodemon": "^3.1.14"
+  }
 }
