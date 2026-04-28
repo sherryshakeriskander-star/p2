@@ -1,4 +1,4 @@
-const serverless = require('serverless-http');
+
 const express = require('express');
 const cors = require('cors');
 
@@ -124,4 +124,4 @@ router.delete('/:id', async (req, res) => {
 
 app.use('/api/v1/tasks', router);
 
-module.exports.handler = serverless(app);
+module.exports = app;

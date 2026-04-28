@@ -1,4 +1,4 @@
-const serverless = require('serverless-http');
+
 const express = require('express');
 const cors = require('cors');
 
@@ -45,4 +45,4 @@ router.get('/', async (req, res) => {
 
 app.use('/api/v1/logs', router);
 
-module.exports.handler = serverless(app);
+module.exports = app;

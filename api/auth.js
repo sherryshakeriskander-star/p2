@@ -1,4 +1,4 @@
-const serverless = require('serverless-http');
+
 const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
@@ -95,4 +95,4 @@ router.post('/login', async (req, res) => {
 });
 
 app.use('/api/v1/auth', router);
-module.exports.handler = serverless(app);
+module.exports = app;
