@@ -5,7 +5,7 @@ const cors = require('cors');
 const { connectToDatabase } = require('../_lib/db');
 const { sendSuccess, sendError } = require('../_lib/response');
 const { handleMongooseError } = require('../_lib/validation');
-const { verifyToken } = require('../_lib/auth');
+const { authenticateUser } = require('../_lib/auth');
 const { Task } = require('../_lib/models');
 const { logAction } = require('../_lib/log');
 
@@ -24,21 +24,11 @@ app.use(async (req, res, next) => {
 
 const router = express.Router();
 
-// GET /api/v1/tasks
-router.get('/', verifyToken, async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const tasks = await Task.find({ userId }).sort({ createdAt: -1 });
-    return sendSuccess(res, tasks);
-  } catch (err) {
-    return sendError(res, 'Error fetching tasks', err.message, 500);
-  }
-});
-
 // POST /api/v1/tasks
-router.post('/', verifyToken, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
-    const userId = req.user.id;
+    const user = authenticateUser(req.headers);
+    const userId = user.id;
     const { title, description, status } = req.body;
 
     if (!title) {
@@ -56,14 +46,18 @@ router.post('/', verifyToken, async (req, res) => {
 
     return sendSuccess(res, newTask, 201);
   } catch (err) {
+    if (err.status) {
+      return sendError(res, err.message, null, err.status);
+    }
     return handleMongooseError(res, err);
   }
 });
 
 // PUT /api/v1/tasks/:id
-router.put('/:id', verifyToken, async (req, res) => {
+router.put('/:id', async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userAuth = authenticateUser(req.headers);
+    const userId = userAuth.id;
     const { title, description, status } = req.body;
     
     const task = await Task.findById(req.params.id);
@@ -71,8 +65,8 @@ router.put('/:id', verifyToken, async (req, res) => {
       return sendError(res, 'Task not found', null, 404);
     }
 
-    // Ownership check
-    if (task.userId.toString() !== userId) {
+    // Ownership check (Admin bypass)
+    if (task.userId.toString() !== userId && userAuth.role !== 'admin') {
       return sendError(res, 'Forbidden: You do not have permission to modify this task', null, 403);
     }
 
@@ -92,22 +86,26 @@ router.put('/:id', verifyToken, async (req, res) => {
 
     return sendSuccess(res, updatedTask);
   } catch (err) {
+    if (err.status) {
+      return sendError(res, err.message, null, err.status);
+    }
     return handleMongooseError(res, err);
   }
 });
 
 // DELETE /api/v1/tasks/:id
-router.delete('/:id', verifyToken, async (req, res) => {
+router.delete('/:id', async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userAuth = authenticateUser(req.headers);
+    const userId = userAuth.id;
     const task = await Task.findById(req.params.id);
     
     if (!task) {
       return sendError(res, 'Task not found', null, 404);
     }
 
-    // Ownership check
-    if (task.userId.toString() !== userId) {
+    // Ownership check (Admin bypass)
+    if (task.userId.toString() !== userId && userAuth.role !== 'admin') {
       return sendError(res, 'Forbidden: You do not have permission to delete this task', null, 403);
     }
 
@@ -117,6 +115,9 @@ router.delete('/:id', verifyToken, async (req, res) => {
 
     return sendSuccess(res, { message: 'Task deleted successfully' });
   } catch (err) {
+    if (err.status) {
+      return sendError(res, err.message, null, err.status);
+    }
     return sendError(res, 'Error deleting task', err.message, 500);
   }
 });

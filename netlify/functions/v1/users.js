@@ -33,9 +33,11 @@ const router = express.Router();
 // GET /users
 router.get('/users', async (req, res) => {
   try {
+    authenticateUser(req.headers);
     const users = await User.find().sort({ createdAt: -1 });
     return sendSuccess(res, users);
   } catch (err) {
+    if (err.status) return sendError(res, err.message, null, err.status);
     return sendError(res, 'Error fetching users', err.message, 500);
   }
 });
@@ -43,11 +45,16 @@ router.get('/users', async (req, res) => {
 // POST /users
 router.post('/users', validateUser, async (req, res) => {
   try {
+    const auth = authenticateUser(req.headers);
+    if (auth.role !== 'admin') {
+      return sendError(res, 'Forbidden: Only admins can manually create users', null, 403);
+    }
     const { name, email, age } = req.body;
     const user = new User({ name, email, age });
     const newUser = await user.save();
     return sendSuccess(res, newUser, 201);
   } catch (err) {
+    if (err.status) return sendError(res, err.message, null, err.status);
     return handleMongooseError(res, err);
   }
 });
@@ -55,6 +62,10 @@ router.post('/users', validateUser, async (req, res) => {
 // PUT /users/:id
 router.put('/users/:id', async (req, res) => {
   try {
+    const auth = authenticateUser(req.headers);
+    if (auth.id !== req.params.id && auth.role !== 'admin') {
+      return sendError(res, 'Forbidden: Cannot edit other users', null, 403);
+    }
     const { name, email, age } = req.body;
     const user = await User.findById(req.params.id);
     
@@ -69,6 +80,7 @@ router.put('/users/:id', async (req, res) => {
     const updatedUser = await user.save();
     return sendSuccess(res, updatedUser);
   } catch (err) {
+    if (err.status) return sendError(res, err.message, null, err.status);
     return handleMongooseError(res, err);
   }
 });
@@ -76,6 +88,10 @@ router.put('/users/:id', async (req, res) => {
 // DELETE /users/:id
 router.delete('/users/:id', async (req, res) => {
   try {
+    const auth = authenticateUser(req.headers);
+    if (auth.role !== 'admin') {
+      return sendError(res, 'Forbidden: Only admins can delete users', null, 403);
+    }
     const user = await User.findById(req.params.id);
     if (!user) {
       return sendError(res, 'User not found', null, 404);
@@ -84,7 +100,32 @@ router.delete('/users/:id', async (req, res) => {
     await user.deleteOne();
     return sendSuccess(res, { message: 'User deleted successfully' });
   } catch (err) {
+    if (err.status) return sendError(res, err.message, null, err.status);
     return sendError(res, 'Error deleting user', err.message, 500);
+  }
+});
+
+const { Task } = require('../_lib/models');
+const { authenticateUser } = require('../_lib/auth');
+
+// GET /users/:id/tasks
+router.get('/users/:id/tasks', async (req, res) => {
+  try {
+    const userAuth = authenticateUser(req.headers);
+    const targetUserId = req.params.id;
+
+    // Users can only access their own tasks (unless admin)
+    if (userAuth.id !== targetUserId && userAuth.role !== 'admin') {
+      return sendError(res, 'Forbidden: You can only view your own tasks', null, 403);
+    }
+
+    const tasks = await Task.find({ userId: targetUserId }).sort({ createdAt: -1 });
+    return sendSuccess(res, tasks);
+  } catch (err) {
+    if (err.status) {
+      return sendError(res, err.message, null, err.status);
+    }
+    return sendError(res, 'Error fetching user tasks', err.message, 500);
   }
 });
 

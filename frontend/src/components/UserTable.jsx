@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Trash2, Edit2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import AnimatedTableRow from './animations/AnimatedTableRow';
 
 const UserTable = ({ users, onEdit, onDelete }) => {
   const [sortField, setSortField] = useState('createdAt');
@@ -51,8 +52,8 @@ const UserTable = ({ users, onEdit, onDelete }) => {
                 </td>
               </tr>
             ) : (
-              sortedUsers.map((user) => (
-                <tr key={user._id}>
+              sortedUsers.map((user, index) => (
+                <AnimatedTableRow key={user._id} index={index}>
                   <td>
                     <div className="user-name-cell">
                       <div className="avatar">{user.name.charAt(0).toUpperCase()}</div>
@@ -73,7 +74,7 @@ const UserTable = ({ users, onEdit, onDelete }) => {
                       </button>
                     </div>
                   </td>
-                </tr>
+                </AnimatedTableRow>
               ))
             )}
           </tbody>

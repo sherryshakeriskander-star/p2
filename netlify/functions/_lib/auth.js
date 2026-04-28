@@ -1,29 +1,26 @@
 const jwt = require('jsonwebtoken');
 
-const verifyToken = (req, res, next) => {
-  const authHeader = req.headers.authorization;
+const authenticateUser = (headers) => {
+  const authHeader = headers.authorization || headers.Authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Unauthorized: Missing or invalid token' });
+    throw { status: 401, message: 'Unauthorized: Missing or invalid token' };
   }
 
   const token = authHeader.split(' ')[1];
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallback_secret');
-    req.user = decoded;
-    next();
+    return decoded;
   } catch (err) {
-    return res.status(403).json({ message: 'Forbidden: Invalid token', error: err.message });
+    throw { status: 403, message: 'Forbidden: Invalid token' };
   }
 };
 
-const requireAdmin = (req, res, next) => {
-  verifyToken(req, res, () => {
-    if (req.user && req.user.role === 'admin') {
-      next();
-    } else {
-      return res.status(403).json({ message: 'Forbidden: Admin access required' });
-    }
-  });
+const authenticateAdmin = (headers) => {
+  const user = authenticateUser(headers);
+  if (user.role !== 'admin') {
+    throw { status: 403, message: 'Forbidden: Admin access required' };
+  }
+  return user;
 };
 
-module.exports = { verifyToken, requireAdmin };
+module.exports = { authenticateUser, authenticateAdmin };

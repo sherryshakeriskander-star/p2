@@ -25,7 +25,8 @@ const preferencesSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
   theme: { type: String, enum: ['light', 'dark', 'system'], default: 'dark' },
   tablePageSize: { type: Number, default: 10 },
-  defaultSort: { type: String, default: 'createdAt' }
+  defaultSort: { type: String, default: 'createdAt' },
+  notifications: { type: Boolean, default: true }
 }, { timestamps: true });
 
 const logSchema = new mongoose.Schema({

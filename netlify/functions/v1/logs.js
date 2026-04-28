@@ -4,7 +4,7 @@ const cors = require('cors');
 
 const { connectToDatabase } = require('../_lib/db');
 const { sendSuccess, sendError } = require('../_lib/response');
-const { requireAdmin } = require('../_lib/auth');
+const { authenticateAdmin } = require('../_lib/auth');
 const { Log } = require('../_lib/models');
 
 const app = express();
@@ -24,16 +24,21 @@ const router = express.Router();
 
 // GET /api/v1/logs
 // ONLY admins can access this route
-router.get('/', requireAdmin, async (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    // Populate the userId to return useful information (like email or name) instead of just the ObjectId
+    authenticateAdmin(req.headers);
+
+    // Populate the userId to return useful information
     const logs = await Log.find()
       .populate('userId', 'name email role')
       .sort({ createdAt: -1 })
-      .limit(100); // Limit to last 100 for lightweight response
+      .limit(100);
       
     return sendSuccess(res, logs);
   } catch (err) {
+    if (err.status) {
+      return sendError(res, err.message, null, err.status);
+    }
     return sendError(res, 'Error fetching logs', err.message, 500);
   }
 });

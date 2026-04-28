@@ -1,7 +1,11 @@
 const serverless = require('serverless-http');
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
+
+const { connectToDatabase } = require('./_lib/db');
+const { sendSuccess, sendError } = require('./_lib/response');
+const { handleMongooseError, validateUser } = require('./_lib/validation');
+const { User } = require('./_lib/models');
 
 const app = express();
 
@@ -9,54 +13,15 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Global connection pool for serverless environment
-let cachedDb = null;
-
-async function connectToDatabase() {
-  if (cachedDb) {
-    return cachedDb;
-  }
-  
-  const uri = process.env.MONGO_URI;
-  if (!uri) {
-    throw new Error('MONGO_URI environment variable is missing.');
-  }
-
-  // Prevent connection hanging in serverless environment
-  const db = await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 5000,
-    bufferCommands: false,
-  });
-  
-  cachedDb = db;
-  return db;
-}
-
 // Global DB Connection Middleware
 app.use(async (req, res, next) => {
   try {
     await connectToDatabase();
     next();
   } catch (err) {
-    console.error('Database connection error:', err);
-    res.status(500).json({ message: 'Database connection failed', error: err.message });
+    return sendError(res, 'Database connection failed', err.message, 500);
   }
 });
-
-// User Model Setup
-const userSchema = new mongoose.Schema({
-  name: { type: String, required: [true, 'Name is required'], trim: true },
-  email: { 
-    type: String, 
-    required: [true, 'Email is required'], 
-    trim: true, 
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please fill a valid email address']
-  },
-  age: { type: Number, required: [true, 'Age is required'], min: [0, 'Age cannot be negative'] }
-}, { timestamps: true });
-
-// Prevent model overwrite error on hot reloads/serverless invocations
-const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 // Router
 const router = express.Router();
@@ -65,31 +30,21 @@ const router = express.Router();
 router.get('/users', async (req, res) => {
   try {
     const users = await User.find().sort({ createdAt: -1 });
-    res.status(200).json(users);
+    return sendSuccess(res, users);
   } catch (err) {
-    res.status(500).json({ message: 'Error fetching users', error: err.message });
+    return sendError(res, 'Error fetching users', err.message, 500);
   }
 });
 
 // POST /users
-router.post('/users', async (req, res) => {
+router.post('/users', validateUser, async (req, res) => {
   try {
     const { name, email, age } = req.body;
-    
-    // Basic Validation
-    if (!name || !email || age === undefined) {
-      return res.status(400).json({ message: 'Please provide name, email, and age' });
-    }
-
     const user = new User({ name, email, age });
     const newUser = await user.save();
-    res.status(201).json(newUser);
+    return sendSuccess(res, newUser, 201);
   } catch (err) {
-    if (err.name === 'ValidationError') {
-      const messages = Object.values(err.errors).map(val => val.message);
-      return res.status(400).json({ message: 'Validation Error', errors: messages });
-    }
-    res.status(500).json({ message: 'Error saving user', error: err.message });
+    return handleMongooseError(res, err);
   }
 });
 
@@ -100,7 +55,7 @@ router.put('/users/:id', async (req, res) => {
     const user = await User.findById(req.params.id);
     
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      return sendError(res, 'User not found', null, 404);
     }
 
     if (name) user.name = name;
@@ -108,13 +63,9 @@ router.put('/users/:id', async (req, res) => {
     if (age !== undefined) user.age = age;
 
     const updatedUser = await user.save();
-    res.status(200).json(updatedUser);
+    return sendSuccess(res, updatedUser);
   } catch (err) {
-    if (err.name === 'ValidationError') {
-      const messages = Object.values(err.errors).map(val => val.message);
-      return res.status(400).json({ message: 'Validation Error', errors: messages });
-    }
-    res.status(500).json({ message: 'Error updating user', error: err.message });
+    return handleMongooseError(res, err);
   }
 });
 
@@ -123,13 +74,13 @@ router.delete('/users/:id', async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+      return sendError(res, 'User not found', null, 404);
     }
 
     await user.deleteOne();
-    res.status(200).json({ message: 'User deleted successfully' });
+    return sendSuccess(res, { message: 'User deleted successfully' });
   } catch (err) {
-    res.status(500).json({ message: 'Error deleting user', error: err.message });
+    return sendError(res, 'Error deleting user', err.message, 500);
   }
 });
 

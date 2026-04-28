@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 let cachedDb = null;
 
 async function connectToDatabase() {
-  if (cachedDb) {
+  // Check if we have a connection and it's currently active (readyState 1 = connected)
+  if (cachedDb && mongoose.connection.readyState === 1) {
     return cachedDb;
   }
   

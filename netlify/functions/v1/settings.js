@@ -1,11 +1,12 @@
 const serverless = require('serverless-http');
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 
 const { connectToDatabase } = require('../_lib/db');
 const { sendSuccess, sendError } = require('../_lib/response');
 const { handleMongooseError } = require('../_lib/validation');
+const { authenticateUser } = require('../_lib/auth');
+const { Preferences } = require('../_lib/models');
 
 const app = express();
 app.use(cors());
@@ -20,16 +21,13 @@ app.use(async (req, res, next) => {
   }
 });
 
-const { verifyToken } = require('../_lib/auth');
-const { Preferences } = require('../_lib/models');
-
 const router = express.Router();
 
 // GET /api/v1/settings
-router.get('/', verifyToken, async (req, res) => {
+router.get('/', async (req, res) => {
   try {
-    // Extract userId from JWT
-    const userId = req.user.id;
+    const user = authenticateUser(req.headers);
+    const userId = user.id;
 
     let prefs = await Preferences.findOne({ userId });
     
@@ -45,15 +43,30 @@ router.get('/', verifyToken, async (req, res) => {
 
     return sendSuccess(res, prefs);
   } catch (err) {
+    if (err.status) {
+      return sendError(res, err.message, null, err.status);
+    }
     return sendError(res, 'Error fetching preferences', err.message, 500);
   }
 });
 
 // PUT /api/v1/settings
-router.put('/', verifyToken, async (req, res) => {
+router.put('/', async (req, res) => {
   try {
-    const userId = req.user.id; // Extract from JWT
-    const { theme, tablePageSize, defaultSort } = req.body;
+    const user = authenticateUser(req.headers);
+    const userId = user.id;
+    const { theme, tablePageSize, defaultSort, notifications } = req.body;
+
+    // Validation
+    if (theme && !['light', 'dark', 'system'].includes(theme)) {
+      return sendError(res, 'Validation Error: Invalid theme value', null, 400);
+    }
+    if (tablePageSize !== undefined && (typeof tablePageSize !== 'number' || tablePageSize < 1)) {
+      return sendError(res, 'Validation Error: Invalid tablePageSize', null, 400);
+    }
+    if (notifications !== undefined && typeof notifications !== 'boolean') {
+      return sendError(res, 'Validation Error: notifications must be a boolean', null, 400);
+    }
 
     // Upsert logic: find existing or create new
     let prefs = await Preferences.findOne({ userId });
@@ -64,6 +77,7 @@ router.put('/', verifyToken, async (req, res) => {
     if (theme !== undefined) prefs.theme = theme;
     if (tablePageSize !== undefined) prefs.tablePageSize = tablePageSize;
     if (defaultSort !== undefined) prefs.defaultSort = defaultSort;
+    if (notifications !== undefined) prefs.notifications = notifications;
 
     const updatedPrefs = await prefs.save();
 
@@ -72,6 +86,9 @@ router.put('/', verifyToken, async (req, res) => {
 
     return sendSuccess(res, updatedPrefs);
   } catch (err) {
+    if (err.status) {
+      return sendError(res, err.message, null, err.status);
+    }
     return handleMongooseError(res, err);
   }
 });

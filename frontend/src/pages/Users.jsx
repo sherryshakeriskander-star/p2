@@ -4,6 +4,7 @@ import { Search, UserPlus, Loader2 } from 'lucide-react';
 import UserTable from '../components/UserTable';
 import UserForm from '../components/UserForm';
 import { fetchUsers, createUser, updateUser, deleteUser } from '../services/api';
+import PageTransition from '../components/animations/PageTransition';
 
 const Users = () => {
   const [users, setUsers] = useState([]);
@@ -73,7 +74,7 @@ const Users = () => {
   );
 
   return (
-    <div className="page-container">
+    <PageTransition className="page-container">
       <div className="page-header">
         <div>
           <h1>User Management</h1>
@@ -116,7 +117,7 @@ const Users = () => {
           onCancel={() => setIsFormOpen(false)} 
         />
       )}
-    </div>
+    </PageTransition>
   );
 };
 
