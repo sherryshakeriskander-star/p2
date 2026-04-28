@@ -4,11 +4,11 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-const { connectToDatabase } = require('../_lib/db');
-const { sendSuccess, sendError } = require('../_lib/response');
-const { handleMongooseError } = require('../_lib/validation');
-const { User } = require('../_lib/models');
-const { logAction } = require('../_lib/log');
+const { connectToDatabase } = require('./_lib/db');
+const { sendSuccess, sendError } = require('./_lib/response');
+const { handleMongooseError } = require('./_lib/validation');
+const { User } = require('./_lib/models');
+const { logAction } = require('./_lib/log');
 
 const app = express();
 app.use(cors());

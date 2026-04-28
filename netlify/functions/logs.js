@@ -2,10 +2,10 @@ const serverless = require('serverless-http');
 const express = require('express');
 const cors = require('cors');
 
-const { connectToDatabase } = require('../_lib/db');
-const { sendSuccess, sendError } = require('../_lib/response');
-const { authenticateAdmin } = require('../_lib/auth');
-const { Log } = require('../_lib/models');
+const { connectToDatabase } = require('./_lib/db');
+const { sendSuccess, sendError } = require('./_lib/response');
+const { authenticateAdmin } = require('./_lib/auth');
+const { Log } = require('./_lib/models');
 
 const app = express();
 app.use(cors());

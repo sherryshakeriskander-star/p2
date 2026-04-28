@@ -4,9 +4,9 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 
 // Import utilities
-const { connectToDatabase } = require('../_lib/db');
-const { sendSuccess, sendError } = require('../_lib/response');
-const { validateUser, handleMongooseError } = require('../_lib/validation');
+const { connectToDatabase } = require('./_lib/db');
+const { sendSuccess, sendError } = require('./_lib/response');
+const { validateUser, handleMongooseError } = require('./_lib/validation');
 
 const app = express();
 
@@ -25,7 +25,7 @@ app.use(async (req, res, next) => {
   }
 });
 
-const { User } = require('../_lib/models');
+const { User } = require('./_lib/models');
 
 // Router
 const router = express.Router();
@@ -105,8 +105,8 @@ router.delete('/users/:id', async (req, res) => {
   }
 });
 
-const { Task } = require('../_lib/models');
-const { authenticateUser } = require('../_lib/auth');
+const { Task } = require('./_lib/models');
+const { authenticateUser } = require('./_lib/auth');
 
 // GET /users/:id/tasks
 router.get('/users/:id/tasks', async (req, res) => {

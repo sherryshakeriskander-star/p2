@@ -2,11 +2,11 @@ const serverless = require('serverless-http');
 const express = require('express');
 const cors = require('cors');
 
-const { connectToDatabase } = require('../_lib/db');
-const { sendSuccess, sendError } = require('../_lib/response');
-const { handleMongooseError } = require('../_lib/validation');
-const { authenticateUser } = require('../_lib/auth');
-const { Preferences } = require('../_lib/models');
+const { connectToDatabase } = require('./_lib/db');
+const { sendSuccess, sendError } = require('./_lib/response');
+const { handleMongooseError } = require('./_lib/validation');
+const { authenticateUser } = require('./_lib/auth');
+const { Preferences } = require('./_lib/models');
 
 const app = express();
 app.use(cors());
@@ -81,7 +81,7 @@ router.put('/', async (req, res) => {
 
     const updatedPrefs = await prefs.save();
 
-    const { logAction } = require('../_lib/log');
+    const { logAction } = require('./_lib/log');
     await logAction(userId, 'SETTINGS_UPDATE');
 
     return sendSuccess(res, updatedPrefs);

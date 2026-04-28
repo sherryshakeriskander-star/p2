@@ -2,12 +2,12 @@ const serverless = require('serverless-http');
 const express = require('express');
 const cors = require('cors');
 
-const { connectToDatabase } = require('../_lib/db');
-const { sendSuccess, sendError } = require('../_lib/response');
-const { handleMongooseError } = require('../_lib/validation');
-const { authenticateUser } = require('../_lib/auth');
-const { Task } = require('../_lib/models');
-const { logAction } = require('../_lib/log');
+const { connectToDatabase } = require('./_lib/db');
+const { sendSuccess, sendError } = require('./_lib/response');
+const { handleMongooseError } = require('./_lib/validation');
+const { authenticateUser } = require('./_lib/auth');
+const { Task } = require('./_lib/models');
+const { logAction } = require('./_lib/log');
 
 const app = express();
 app.use(cors());
