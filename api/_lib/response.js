@@ -1,5 +1,5 @@
 const sendSuccess = (res, data, statusCode = 200) => {
-  return res.status(statusCode).json(data);
+  return res.status(statusCode).json({ success: true, data });
 };
 
 const sendError = (res, message, error = null, statusCode = 500) => {
