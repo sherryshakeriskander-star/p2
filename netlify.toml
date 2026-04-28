@@ -1,0 +1,20 @@
+[build]
+  # Build command to generate the static React app
+  command = "npm install && npm install --prefix frontend && npm run build --prefix frontend"
+  # The directory containing the built React app
+  publish = "frontend/dist"
+  # The directory containing the serverless functions
+  functions = "netlify/functions"
+
+# Redirect API calls to the serverless function
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# Fallback redirect for React Router (Single Page Application)
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
