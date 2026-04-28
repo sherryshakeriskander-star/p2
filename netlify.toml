@@ -6,7 +6,72 @@
   # The directory containing the serverless functions
   functions = "netlify/functions"
 
-# Redirect API calls to the serverless function
+# Redirect Logs API
+[[redirects]]
+  from = "/api/v1/logs/*"
+  to = "/.netlify/functions/v1/logs/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/v1/logs"
+  to = "/.netlify/functions/v1/logs"
+  status = 200
+  force = true
+
+# Redirect Auth API
+[[redirects]]
+  from = "/api/v1/auth/*"
+  to = "/.netlify/functions/v1/auth/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/v1/auth"
+  to = "/.netlify/functions/v1/auth"
+  status = 200
+  force = true
+
+# Redirect Settings API
+[[redirects]]
+  from = "/api/v1/settings/*"
+  to = "/.netlify/functions/v1/settings/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/v1/settings"
+  to = "/.netlify/functions/v1/settings"
+  status = 200
+  force = true
+
+# Redirect Tasks API
+[[redirects]]
+  from = "/api/v1/tasks/*"
+  to = "/.netlify/functions/v1/tasks/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/v1/tasks"
+  to = "/.netlify/functions/v1/tasks"
+  status = 200
+  force = true
+
+# Redirect API v1 users
+[[redirects]]
+  from = "/api/v1/users/*"
+  to = "/.netlify/functions/v1/users/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/v1/users"
+  to = "/.netlify/functions/v1/users"
+  status = 200
+  force = true
+
+# Redirect original API calls to the original serverless function
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/api/:splat"
