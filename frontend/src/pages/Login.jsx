@@ -37,41 +37,55 @@ const Login = () => {
 
   return (
     <PageTransition className="login-container" style={{ padding: '2rem', maxWidth: '400px', margin: '10vh auto 0 auto' }}>
-      <h2>{isLogin ? 'Login' : 'Sign Up'}</h2>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+        <h2>{isLogin ? 'Welcome back' : 'Create an account'}</h2>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
+          {isLogin ? 'Enter your details to sign in to your account' : 'Start your 14-day free trial, no credit card required'}
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {!isLogin && (
-          <>
-            <input 
-              type="text" 
-              placeholder="Name" 
-              required 
-              value={formData.name}
-              onChange={e => setFormData({...formData, name: e.target.value})} 
-            />
-            <input 
-              type="number" 
-              placeholder="Age" 
-              required 
-              value={formData.age}
-              onChange={e => setFormData({...formData, age: Number(e.target.value)})} 
-            />
-          </>
+          <div style={{ display: 'flex', gap: '1rem' }}>
+            <div className="form-group" style={{ marginBottom: 0, flex: 2 }}>
+              <label>Full Name</label>
+              <input 
+                type="text" 
+                required 
+                value={formData.name}
+                onChange={e => setFormData({...formData, name: e.target.value})} 
+              />
+            </div>
+            <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
+              <label>Age</label>
+              <input 
+                type="number" 
+                required 
+                value={formData.age}
+                onChange={e => setFormData({...formData, age: Number(e.target.value)})} 
+              />
+            </div>
+          </div>
         )}
-        <input 
-          type="email" 
-          placeholder="Email" 
-          required 
-          value={formData.email}
-          onChange={e => setFormData({...formData, email: e.target.value})} 
-        />
-        <input 
-          type="password" 
-          placeholder="Password" 
-          required 
-          value={formData.password}
-          onChange={e => setFormData({...formData, password: e.target.value})} 
-        />
-        <button type="submit" className="btn-primary">
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label>Email Address</label>
+          <input 
+            type="email" 
+            required 
+            value={formData.email}
+            onChange={e => setFormData({...formData, email: e.target.value})} 
+          />
+        </div>
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label>Password</label>
+          <input 
+            type="password" 
+            required 
+            value={formData.password}
+            onChange={e => setFormData({...formData, password: e.target.value})} 
+          />
+        </div>
+        <button type="submit" className="btn btn-primary" style={{ marginTop: '0.5rem', width: '100%', padding: '0.75rem' }}>
           {isLogin ? 'Sign In' : 'Sign Up'}
         </button>
       </form>

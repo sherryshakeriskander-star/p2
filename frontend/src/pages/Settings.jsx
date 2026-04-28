@@ -5,7 +5,7 @@ import PageTransition from '../components/animations/PageTransition';
 import AnimatedCard from '../components/animations/AnimatedCard';
 
 const Settings = () => {
-  const [settings, setSettings] = useState({ theme: 'dark', tablePageSize: 10, notifications: true });
+  const [settings, setSettings] = useState({ theme: 'light', tablePageSize: 10, notifications: true });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -32,48 +32,68 @@ const Settings = () => {
     }
   };
 
-  if (loading) return <div>Loading settings...</div>;
+  if (loading) return <div className="loading-state">Loading settings...</div>;
 
   return (
-    <PageTransition className="page-container">
-      <div className="page-header">
-        <h1>Settings</h1>
-        <p className="subtitle">Configure your dashboard preferences.</p>
+    <PageTransition className="page-container" style={{ maxWidth: '600px' }}>
+      <div className="page-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
+        <div>
+          <h1>Settings</h1>
+          <p className="subtitle">Manage your account preferences and application settings.</p>
+        </div>
       </div>
-      <AnimatedCard className="settings-card" style={{ padding: '2rem', background: '#fff', borderRadius: '8px' }}>
-        <h3>Application Settings</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
-          <label>
-            Theme:
+
+      <AnimatedCard className="card" style={{ padding: '2rem' }}>
+        <h3 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1.5rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+          Preferences
+        </h3>
+        
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Interface Theme</label>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>Select or customize your UI theme.</p>
             <select 
               value={settings.theme} 
               onChange={e => setSettings({...settings, theme: e.target.value})}
-              style={{ marginLeft: '1rem' }}
+              style={{ maxWidth: '240px' }}
             >
-              <option value="light">Light</option>
+              <option value="light">Light (Default)</option>
               <option value="dark">Dark</option>
-              <option value="system">System</option>
+              <option value="system">System match</option>
             </select>
-          </label>
-          <label>
-            Table Page Size:
-            <input 
-              type="number" 
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label>Rows per page</label>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>Number of users displayed per page in the table.</p>
+            <select 
               value={settings.tablePageSize} 
               onChange={e => setSettings({...settings, tablePageSize: Number(e.target.value)})}
-              style={{ marginLeft: '1rem', width: '60px' }}
-            />
-          </label>
-          <label>
-            Notifications Enabled:
-            <input 
-              type="checkbox" 
-              checked={settings.notifications} 
-              onChange={e => setSettings({...settings, notifications: e.target.checked})}
-              style={{ marginLeft: '1rem' }}
-            />
-          </label>
-          <button onClick={handleSave} className="btn-primary" style={{ width: 'fit-content' }}>Save Settings</button>
+              style={{ maxWidth: '120px' }}
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}>
+              <input 
+                type="checkbox" 
+                checked={settings.notifications} 
+                onChange={e => setSettings({...settings, notifications: e.target.checked})}
+                style={{ width: '16px', height: '16px', accentColor: 'var(--primary)' }}
+              />
+              Enable Email Notifications
+            </label>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginLeft: '1.75rem' }}>Receive daily summaries of account activity.</p>
+          </div>
+        </div>
+
+        <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end' }}>
+          <button onClick={handleSave} className="btn btn-primary">Save Changes</button>
         </div>
       </AnimatedCard>
     </PageTransition>

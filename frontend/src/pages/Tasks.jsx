@@ -4,6 +4,7 @@ import { fetchTasks, createTask, updateTask, deleteTask } from '../services/api'
 import { useAuth } from '../contexts/AuthContext';
 import PageTransition from '../components/animations/PageTransition';
 import AnimatedCard from '../components/animations/AnimatedCard';
+import { Plus, Trash2, CheckCircle2, Circle, Clock } from 'lucide-react';
 
 const Tasks = () => {
   const { user } = useAuth();
@@ -52,7 +53,6 @@ const Tasks = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this task?')) return;
     try {
       await deleteTask(id);
       toast.success('Task deleted');
@@ -62,39 +62,56 @@ const Tasks = () => {
     }
   };
 
-  if (loading) return <div>Loading tasks...</div>;
+  if (loading) return <div className="loading-state">Loading tasks...</div>;
 
   return (
-    <PageTransition className="page-container">
-      <div className="page-header">
-        <h1>My Tasks</h1>
-        <p className="subtitle">Manage your daily tasks.</p>
+    <PageTransition className="page-container" style={{ maxWidth: '800px' }}>
+      <div className="page-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
+        <div>
+          <h1>My Tasks</h1>
+          <p className="subtitle">Manage your daily tasks and priorities.</p>
+        </div>
       </div>
 
-      <form onSubmit={handleCreate} style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
-        <input 
-          type="text" 
-          value={newTaskTitle} 
-          onChange={e => setNewTaskTitle(e.target.value)} 
-          placeholder="New task title..." 
-          required 
-          style={{ padding: '0.5rem', flex: 1 }}
-        />
-        <button type="submit" className="btn-primary">Add Task</button>
-      </form>
+      <AnimatedCard className="card" style={{ marginBottom: '2rem' }}>
+        <form onSubmit={handleCreate} style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <div style={{ flex: 1, position: 'relative' }}>
+            <Plus size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+            <input 
+              type="text" 
+              value={newTaskTitle} 
+              onChange={e => setNewTaskTitle(e.target.value)} 
+              placeholder="What needs to be done?" 
+              required 
+              style={{ width: '100%', padding: '0.75rem 1rem 0.75rem 2.5rem', background: 'var(--bg-hover)', border: '1px solid transparent', borderRadius: 'var(--radius-md)', color: 'var(--text-main)', fontSize: '0.95rem', transition: 'var(--transition)' }}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary">Add Task</button>
+        </form>
+      </AnimatedCard>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {tasks.length === 0 ? <p>No tasks found.</p> : tasks.map((task, index) => (
-          <AnimatedCard delay={index * 0.05} key={task._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', background: '#fff', borderRadius: '8px', borderLeft: `4px solid ${task.status === 'done' ? 'green' : task.status === 'in-progress' ? 'orange' : 'gray'}` }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <select value={task.status} onChange={e => handleStatusChange(task._id, e.target.value)}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        {tasks.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No tasks found.</p> : tasks.map((task, index) => (
+          <AnimatedCard delay={index * 0.05} key={task._id} className="card" style={{ padding: '0.75rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 'var(--radius-md)', boxShadow: 'none' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flex: 1 }}>
+              <button onClick={() => handleStatusChange(task._id, task.status === 'done' ? 'todo' : 'done')} className="btn-icon" style={{ padding: 0 }}>
+                {task.status === 'done' ? <CheckCircle2 size={20} color="var(--success)" /> : <Circle size={20} color="var(--text-ghost)" />}
+              </button>
+              <span style={{ fontSize: '0.95rem', color: task.status === 'done' ? 'var(--text-ghost)' : 'var(--text-main)', textDecoration: task.status === 'done' ? 'line-through' : 'none', flex: 1 }}>{task.title}</span>
+              
+              <select 
+                value={task.status} 
+                onChange={e => handleStatusChange(task._id, e.target.value)}
+                style={{ background: 'var(--bg-hover)', border: 'none', padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-sm)', fontSize: '0.75rem', color: 'var(--text-muted)', cursor: 'pointer', outline: 'none' }}
+              >
                 <option value="todo">To Do</option>
                 <option value="in-progress">In Progress</option>
                 <option value="done">Done</option>
               </select>
-              <span style={{ textDecoration: task.status === 'done' ? 'line-through' : 'none' }}>{task.title}</span>
             </div>
-            <button onClick={() => handleDelete(task._id)} style={{ color: 'red', border: 'none', background: 'none', cursor: 'pointer' }}>Delete</button>
+            <button onClick={() => handleDelete(task._id)} className="btn-icon btn-delete" style={{ marginLeft: '1rem', opacity: 0.5 }}>
+              <Trash2 size={16} />
+            </button>
           </AnimatedCard>
         ))}
       </div>
