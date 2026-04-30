@@ -1,81 +1,75 @@
-import axios from 'axios';
-
-const api = axios.create({
-  baseURL: '/api/v1'
-});
-
-// Add a request interceptor to attach the JWT token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// --- Auth ---
-export const login = async (credentials) => {
-  const response = await api.post('/auth/login', credentials);
-  return response.data.data; // { user, token }
-};
-
-export const signup = async (userData) => {
-  const response = await api.post('/auth/signup', userData);
-  return response.data.data;
-};
+import { auth, db } from '../firebase';
+import { collection, doc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, addDoc, query, where } from 'firebase/firestore';
 
 // --- Users ---
 export const fetchUsers = async () => {
-  const response = await api.get('/users');
-  return response.data.data; // The backend wraps responses in { success: true, data: [...] }
+  const q = collection(db, 'users');
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map(d => ({ _id: d.id, ...d.data() }));
 };
 
 export const createUser = async (userData) => {
-  const response = await api.post('/users', userData);
-  return response.data.data;
+  // Creating a user doc (note: this doesn't create auth credentials for them, just a record)
+  const docRef = await addDoc(collection(db, 'users'), { ...userData, createdAt: new Date().toISOString() });
+  return { _id: docRef.id, ...userData };
 };
 
 export const updateUser = async (id, userData) => {
-  const response = await api.put(`/users/${id}`, userData);
-  return response.data.data;
+  const userRef = doc(db, 'users', id);
+  await updateDoc(userRef, userData);
+  return { _id: id, ...userData };
 };
 
 export const deleteUser = async (id) => {
-  const response = await api.delete(`/users/${id}`);
-  return response.data.data;
+  await deleteDoc(doc(db, 'users', id));
+  return { _id: id };
 };
 
 // --- Settings ---
 export const fetchSettings = async () => {
-  const response = await api.get('/settings');
-  return response.data.data;
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not authenticated');
+  
+  const docRef = doc(db, 'settings', user.uid);
+  const docSnap = await getDoc(docRef);
+  if (docSnap.exists()) {
+    return docSnap.data();
+  }
+  // Default settings
+  return { theme: 'light', tablePageSize: 10, notifications: true };
 };
 
 export const updateSettings = async (settingsData) => {
-  const response = await api.put('/settings', settingsData);
-  return response.data.data;
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not authenticated');
+  
+  const docRef = doc(db, 'settings', user.uid);
+  await setDoc(docRef, settingsData, { merge: true });
+  return settingsData;
 };
 
 // --- Tasks ---
 export const fetchTasks = async (userId) => {
-  const response = await api.get(`/users/${userId}/tasks`);
-  return response.data.data;
+  const q = query(collection(db, 'tasks'), where("userId", "==", userId));
+  const querySnapshot = await getDocs(q);
+  return querySnapshot.docs.map(d => ({ _id: d.id, ...d.data() }));
 };
 
 export const createTask = async (taskData) => {
-  const response = await api.post('/tasks', taskData);
-  return response.data.data;
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not authenticated');
+  
+  const fullTaskData = { ...taskData, userId: user.uid, createdAt: new Date().toISOString() };
+  const docRef = await addDoc(collection(db, 'tasks'), fullTaskData);
+  return { _id: docRef.id, ...fullTaskData };
 };
 
 export const updateTask = async (id, taskData) => {
-  const response = await api.put(`/tasks/${id}`, taskData);
-  return response.data.data;
+  await updateDoc(doc(db, 'tasks', id), taskData);
+  return { _id: id, ...taskData };
 };
 
 export const deleteTask = async (id) => {
-  const response = await api.delete(`/tasks/${id}`);
-  return response.data.data;
+  await deleteDoc(doc(db, 'tasks', id));
+  return { _id: id };
 };

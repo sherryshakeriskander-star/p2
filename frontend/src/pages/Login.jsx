@@ -1,13 +1,21 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { login, signup } from '../services/api';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import PageTransition from '../components/animations/PageTransition';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { handleLogin } = useAuth();
+  const { user } = useAuth();
+  
+  // If user is already logged in, redirect them
+  if (user) {
+    navigate('/');
+    return null;
+  }
   
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
@@ -20,18 +28,30 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      let data;
       if (isLogin) {
-        data = await login({ email: formData.email, password: formData.password });
+        await signInWithEmailAndPassword(auth, formData.email, formData.password);
         toast.success('Logged in successfully!');
+        navigate('/');
       } else {
-        data = await signup(formData);
+        const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
+        const newUser = userCredential.user;
+        
+        await updateProfile(newUser, { displayName: formData.name });
+        
+        await setDoc(doc(db, 'users', newUser.uid), {
+          name: formData.name,
+          email: formData.email,
+          age: Number(formData.age),
+          role: 'user',
+          createdAt: new Date().toISOString()
+        });
+
         toast.success('Account created successfully!');
+        navigate('/');
       }
-      handleLogin(data.user, data.token);
-      navigate('/');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Authentication failed');
+      // Firebase throws errors with a code and message, we show a clean message
+      toast.error(error.message.replace('Firebase: ', '') || 'Authentication failed');
     }
   };
 
