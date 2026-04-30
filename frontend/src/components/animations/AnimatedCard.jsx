@@ -9,7 +9,7 @@ const AnimatedCard = ({ children, className = '', delay = 0, style = {} }) => {
       transition={{ duration: 0.4, delay }}
       whileHover={{ 
         scale: 1.02, 
-        boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
+        boxShadow: "0 0 0 1px rgba(41,183,255,0.28), 0 16px 28px rgba(0,0,0,0.32), 0 0 26px rgba(41,183,255,0.18)",
         y: -4
       }}
       className={className}

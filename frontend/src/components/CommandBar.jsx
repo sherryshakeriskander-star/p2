@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Command, Search, Users, LayoutDashboard, Settings, CheckSquare, UserPlus } from 'lucide-react';
 import { fetchUsers } from '../services/api';
 
@@ -17,6 +18,7 @@ const CommandBar = () => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState([]);
+  const [feedback, setFeedback] = useState('');
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -71,11 +73,30 @@ const CommandBar = () => {
 
   return (
     <>
-      <button className="command-launcher" onClick={() => setOpen(true)} type="button">
+      <motion.button
+        className="command-launcher"
+        onClick={() => setOpen(true)}
+        type="button"
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.98 }}
+      >
         <Command size={16} />
-        <span>Run command...</span>
+        <span>Command Interface</span>
         <kbd>Ctrl+K</kbd>
-      </button>
+      </motion.button>
+
+      <AnimatePresence>
+        {feedback && (
+          <motion.div
+            className="command-feedback"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+          >
+            {feedback}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {open && (
         <div className="command-overlay" onClick={() => setOpen(false)}>
@@ -100,9 +121,12 @@ const CommandBar = () => {
                       type="button"
                       className="command-item"
                       key={command.id}
-                      onClick={() => {
+                      onClick={async () => {
+                        setFeedback('Executing command...');
                         command.run(navigate);
                         setOpen(false);
+                        setTimeout(() => setFeedback('Operation complete.'), 260);
+                        setTimeout(() => setFeedback(''), 1400);
                       }}
                     >
                       <Icon size={16} />

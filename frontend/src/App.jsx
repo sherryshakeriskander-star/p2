@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AnimatePresence } from 'framer-motion';
@@ -11,21 +11,43 @@ import Settings from './pages/Settings';
 import Tasks from './pages/Tasks';
 import Login from './pages/Login';
 import CommandBar from './components/CommandBar';
+import GlobalBackground from './components/GlobalBackground';
+import AssistantWidget from './components/AssistantWidget';
 import './index.css';
 
 // A wrapper to hide sidebar on login page
-const AppLayout = ({ children }) => (
-  <div className="app-layout">
-    <Sidebar />
-    <main className="main-content">
-      <div className="system-status-banner">
-        <span className="status-pill healthy">System Online</span>
-        <span className="status-pill info">Monitoring Active</span>
-      </div>
-      {children}
-    </main>
-  </div>
-);
+const systemMessages = [
+  'Signal integrity stable',
+  'Thermal profile nominal',
+  'Telemetry stream synchronized',
+];
+
+const AppLayout = ({ children }) => {
+  const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setMessageIndex((current) => (current + 1) % systemMessages.length);
+    }, 7000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="app-layout">
+      <Sidebar />
+      <main className="main-content">
+        <div className="system-status-banner">
+          <span className="status-pill healthy"><span className="status-dot" />System Online</span>
+          <span className="status-pill info">Monitoring Active</span>
+          <span className="status-pill scan">Diagnostic Sweep Running</span>
+          <span className="status-pill message">{systemMessages[messageIndex]}</span>
+        </div>
+        {children}
+      </main>
+    </div>
+  );
+};
 
 const AnimatedRoutes = () => {
   const location = useLocation();
@@ -46,8 +68,10 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <GlobalBackground />
         <AnimatedRoutes />
         <CommandBar />
+        <AssistantWidget />
         <Toaster 
           position="top-right"
           toastOptions={{
