@@ -10,24 +10,43 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        try {
-          const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-          if (userDoc.exists()) {
-            setUser({ id: firebaseUser.uid, ...userDoc.data(), email: firebaseUser.email });
-          } else {
-            setUser({ id: firebaseUser.uid, email: firebaseUser.email, name: firebaseUser.displayName || 'User' });
-          }
-        } catch (error) {
-          console.error("Error fetching user data:", error);
-          setUser({ id: firebaseUser.uid, email: firebaseUser.email });
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (firebaseUser) => {
+        if (!firebaseUser) {
+          setUser(null);
+          setLoading(false);
+          return;
         }
-      } else {
+
+        setUser({
+          id: firebaseUser.uid,
+          email: firebaseUser.email,
+          name: firebaseUser.displayName || 'User',
+        });
+        setLoading(false);
+
+        getDoc(doc(db, 'users', firebaseUser.uid))
+          .then((userDoc) => {
+            if (!userDoc.exists()) return;
+
+            setUser({
+              id: firebaseUser.uid,
+              ...userDoc.data(),
+              email: firebaseUser.email,
+              name: firebaseUser.displayName || 'User',
+            });
+          })
+          .catch((error) => {
+            console.error("Error fetching user data:", error);
+          });
+      },
+      (error) => {
+        console.error("Error reading auth state:", error);
         setUser(null);
+        setLoading(false);
       }
-      setLoading(false);
-    });
+    );
 
     return () => unsubscribe();
   }, []);
