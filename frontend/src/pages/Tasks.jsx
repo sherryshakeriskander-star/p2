@@ -62,14 +62,23 @@ const Tasks = () => {
     }
   };
 
-  if (loading) return <div className="loading-state">Loading tasks...</div>;
+  if (loading) {
+    return (
+      <div className="skeleton-stack" style={{ maxWidth: '800px', margin: '0 auto' }}>
+        <div className="skeleton-line" style={{ width: '40%' }} />
+        <div className="skeleton-block" style={{ height: '88px' }} />
+        <div className="skeleton-block" style={{ height: '72px' }} />
+        <div className="skeleton-block" style={{ height: '72px' }} />
+      </div>
+    );
+  }
 
   return (
     <PageTransition className="page-container" style={{ maxWidth: '800px' }}>
       <div className="page-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
         <div>
-          <h1>My Tasks</h1>
-          <p className="subtitle">Manage your daily tasks and priorities.</p>
+          <h1>Mission Queue</h1>
+          <p className="subtitle">Track operational tasks and execution state.</p>
         </div>
       </div>
 
@@ -104,9 +113,9 @@ const Tasks = () => {
                 onChange={e => handleStatusChange(task._id, e.target.value)}
                 style={{ background: 'var(--bg-hover)', border: 'none', padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-sm)', fontSize: '0.75rem', color: 'var(--text-muted)', cursor: 'pointer', outline: 'none' }}
               >
-                <option value="todo">To Do</option>
+                <option value="todo">Queued</option>
                 <option value="in-progress">In Progress</option>
-                <option value="done">Done</option>
+                <option value="done">Complete</option>
               </select>
             </div>
             <button onClick={() => handleDelete(task._id)} className="btn-icon btn-delete" style={{ marginLeft: '1rem', opacity: 0.5 }}>

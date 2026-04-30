@@ -10,6 +10,7 @@ import Users from './pages/Users';
 import Settings from './pages/Settings';
 import Tasks from './pages/Tasks';
 import Login from './pages/Login';
+import CommandBar from './components/CommandBar';
 import './index.css';
 
 // A wrapper to hide sidebar on login page
@@ -17,6 +18,10 @@ const AppLayout = ({ children }) => (
   <div className="app-layout">
     <Sidebar />
     <main className="main-content">
+      <div className="system-status-banner">
+        <span className="status-pill healthy">System Online</span>
+        <span className="status-pill info">Monitoring Active</span>
+      </div>
       {children}
     </main>
   </div>
@@ -42,6 +47,7 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <AnimatedRoutes />
+        <CommandBar />
         <Toaster 
           position="top-right"
           toastOptions={{

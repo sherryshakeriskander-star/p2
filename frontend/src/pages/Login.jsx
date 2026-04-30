@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
 import PageTransition from '../components/animations/PageTransition';
@@ -48,7 +48,9 @@ const Login = () => {
           email: formData.email,
           age: Number(formData.age),
           role: 'user',
-          createdAt: new Date().toISOString()
+          activityCount: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
 
         toast.success('Account created successfully!');
@@ -63,9 +65,9 @@ const Login = () => {
   return (
     <PageTransition className="login-container" style={{ padding: '2rem', maxWidth: '400px', margin: '10vh auto 0 auto' }}>
       <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-        <h2>{isLogin ? 'Welcome back' : 'Create an account'}</h2>
+        <h2>{isLogin ? 'System Access' : 'Initialize Operator Account'}</h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-          {isLogin ? 'Enter your details to sign in to your account' : 'Start your 14-day free trial, no credit card required'}
+          {isLogin ? 'Authenticate to continue into the control center.' : 'Provision a secure profile to activate monitoring.'}
         </p>
       </div>
 
@@ -111,14 +113,14 @@ const Login = () => {
           />
         </div>
         <button type="submit" className="btn btn-primary" style={{ marginTop: '0.5rem', width: '100%', padding: '0.75rem' }}>
-          {isLogin ? 'Sign In' : 'Sign Up'}
+          {isLogin ? 'Authenticate' : 'Initialize Account'}
         </button>
       </form>
       <button 
         style={{ marginTop: '1rem', background: 'none', border: 'none', color: '#6366f1', cursor: 'pointer' }}
         onClick={() => setIsLogin(!isLogin)}
       >
-        {isLogin ? 'Need an account? Sign Up' : 'Already have an account? Login'}
+        {isLogin ? 'Need an account? Initialize one' : 'Already have an account? Authenticate'}
       </button>
     </PageTransition>
   );

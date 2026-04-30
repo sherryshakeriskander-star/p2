@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Trash2, Edit2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import AnimatedTableRow from './animations/AnimatedTableRow';
 
-const UserTable = ({ users, onEdit, onDelete }) => {
+const UserTable = ({ users, onEdit, onDelete, emptyContent }) => {
   const [sortField, setSortField] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState('desc');
 
@@ -48,7 +48,7 @@ const UserTable = ({ users, onEdit, onDelete }) => {
             {sortedUsers.length === 0 ? (
               <tr>
                 <td colSpan="4" className="empty-state">
-                  No users found matching your criteria.
+                  {emptyContent || 'No entities found matching your query.'}
                 </td>
               </tr>
             ) : (

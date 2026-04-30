@@ -1,139 +1,166 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { Users, Activity, UserCheck, ArrowUpRight, Clock, ShieldCheck } from 'lucide-react';
-import { fetchUsers } from '../services/api';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, ArrowUpRight, BellRing, Cpu, ShieldCheck, Sparkles, Users, UserPlus } from 'lucide-react';
+import { computeDashboardIntelligence, fetchActivityLogs, fetchUsers } from '../services/api';
 import PageTransition from '../components/animations/PageTransition';
 import AnimatedCard from '../components/animations/AnimatedCard';
+import AnimatedNumber from '../components/AnimatedNumber';
 
-const FloatingBackground = lazy(() => import('../components/animations/FloatingBackground'));
+const formatTime = (value) => {
+  if (!value) return 'Pending timestamp';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Pending timestamp';
+  return date.toLocaleString();
+};
+
+const toTimelineTone = (type) => {
+  if (type === 'delete') return 'danger';
+  if (type === 'create' || type === 'login') return 'success';
+  return 'info';
+};
+
+const alertClassByType = (type) => {
+  if (type === 'warning') return 'attention-danger';
+  if (type === 'success') return 'attention-success';
+  return 'attention-info';
+};
 
 const Dashboard = () => {
-  const [stats, setStats] = useState({ total: 0, avgAge: 0, recent: 0 });
-  const [recentUsers, setRecentUsers] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const loadStats = async () => {
+    const loadDashboardData = async () => {
       try {
-        const users = await fetchUsers();
-        const total = users.length;
-        const avgAge = total > 0 ? Math.round(users.reduce((acc, curr) => acc + curr.age, 0) / total) : 0;
-        
-        const oneWeekAgo = new Date();
-        oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-        const recent = users.filter(u => new Date(u.createdAt) > oneWeekAgo).length;
-
-        setStats({ total, avgAge, recent });
-        setRecentUsers(users.slice(0, 3)); // Get top 3 most recent
-      } catch (err) {
-        console.error('Failed to load stats');
+        setLoading(true);
+        setError(null);
+        const [usersData, logsData] = await Promise.all([
+          fetchUsers(),
+          fetchActivityLogs(40),
+        ]);
+        setUsers(usersData);
+        setActivityLogs(logsData);
+      } catch (loadError) {
+        console.error('Failed to load dashboard intelligence:', loadError);
+        setError('System telemetry unavailable. Retry in a moment.');
+      } finally {
+        setLoading(false);
       }
     };
-    loadStats();
+
+    loadDashboardData();
   }, []);
 
+  const intelligence = useMemo(() => computeDashboardIntelligence(users), [users]);
+  const { insights, alerts, suggestions } = intelligence;
+
   return (
-    <PageTransition className="page-container" style={{ position: 'relative', overflow: 'hidden' }}>
-      <Suspense fallback={null}>
-        <div style={{ opacity: 0.6, pointerEvents: 'none' }}>
-          <FloatingBackground />
-        </div>
-      </Suspense>
-      
-      <div className="page-header" style={{ position: 'relative', zIndex: 1 }}>
+    <PageTransition className="page-container">
+      <div className="page-header">
         <div>
-          <h1>Overview</h1>
-          <p className="subtitle">Your system metrics and recent activity.</p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <button className="btn btn-secondary">
-            <Clock size={16} />
-            Last 30 Days
-          </button>
-          <button className="btn btn-primary">
-            View Reports
-          </button>
+          <h1>Control Center</h1>
+          <p className="subtitle">System intelligence, registry health, and live operational signals.</p>
         </div>
       </div>
 
-      <div className="stats-grid">
-        <AnimatedCard delay={0.1} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>Total Customers</h3>
-            <div className="stat-icon" style={{ width: 32, height: 32, borderRadius: 8 }}>
-              <Users size={16} />
-            </div>
+      {loading ? (
+        <div className="skeleton-stack">
+          <div className="skeleton-line" style={{ width: '45%' }} />
+          <div className="skeleton-grid">
+            <div className="skeleton-block" style={{ height: '140px' }} />
+            <div className="skeleton-block" style={{ height: '140px' }} />
+            <div className="skeleton-block" style={{ height: '140px' }} />
+            <div className="skeleton-block" style={{ height: '140px' }} />
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem' }}>
-            <h2 style={{ fontSize: '2rem', fontWeight: 600 }}>{stats.total}</h2>
-            <span style={{ color: 'var(--success)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', fontWeight: 500 }}>
-              <ArrowUpRight size={14} /> 12%
-            </span>
-          </div>
-        </AnimatedCard>
+        </div>
+      ) : error ? (
+        <div className="card attention-danger">
+          <h3>Telemetry Disrupted</h3>
+          <p className="subtitle">{error}</p>
+        </div>
+      ) : (
+        <>
+          <div className="stats-grid">
+            <AnimatedCard className="card stat attention-info" delay={0.05}>
+              <div className="stat-top"><span>Total Entities</span><Users size={16} /></div>
+              <h2><AnimatedNumber value={insights.totalUsers} /></h2>
+              <p>Registry coverage index</p>
+            </AnimatedCard>
 
-        <AnimatedCard delay={0.2} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>Active Sessions</h3>
-            <div className="stat-icon" style={{ width: 32, height: 32, borderRadius: 8, color: '#10b981', background: 'rgba(16, 185, 129, 0.1)' }}>
-              <Activity size={16} />
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem' }}>
-            <h2 style={{ fontSize: '2rem', fontWeight: 600 }}>24</h2>
-            <span style={{ color: 'var(--success)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', fontWeight: 500 }}>
-              <ArrowUpRight size={14} /> 4%
-            </span>
-          </div>
-        </AnimatedCard>
+            <AnimatedCard className={`card stat ${insights.inactiveUsersCount > 0 ? 'attention-danger' : 'attention-success'}`} delay={0.1}>
+              <div className="stat-top"><span>Inactive 30+ Days</span><AlertTriangle size={16} /></div>
+              <h2><AnimatedNumber value={insights.inactiveUsersCount} /></h2>
+              <p>{insights.inactiveUsersCount > 0 ? 'Requires review' : 'Healthy activity baseline'}</p>
+            </AnimatedCard>
 
-        <AnimatedCard delay={0.3} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 500 }}>New Signups (7d)</h3>
-            <div className="stat-icon" style={{ width: 32, height: 32, borderRadius: 8, color: '#8b5cf6', background: 'rgba(139, 92, 246, 0.1)' }}>
-              <UserCheck size={16} />
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem' }}>
-            <h2 style={{ fontSize: '2rem', fontWeight: 600 }}>{stats.recent}</h2>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', display: 'flex', alignItems: 'center' }}>
-              avg. age {stats.avgAge}
-            </span>
-          </div>
-        </AnimatedCard>
-      </div>
-      
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: '1.5rem', marginTop: '1.5rem' }}>
-        <AnimatedCard delay={0.4} className="card" style={{ minHeight: '300px', display: 'flex', flexDirection: 'column' }}>
-          <div className="card-header">
-            <h3>Revenue Growth</h3>
-          </div>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: 'var(--text-muted)', gap: '1rem' }}>
-            <div style={{ width: '100%', height: '100%', border: '1px dashed var(--border)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-main)' }}>
-              <span style={{ fontSize: '0.9rem' }}>Chart component placeholder</span>
-            </div>
-          </div>
-        </AnimatedCard>
+            <AnimatedCard className="card stat attention-success" delay={0.15}>
+              <div className="stat-top"><span>New This Week</span><UserPlus size={16} /></div>
+              <h2><AnimatedNumber value={insights.newUsersWeek} /></h2>
+              <p>+<AnimatedNumber value={insights.newUsersToday} /> today</p>
+            </AnimatedCard>
 
-        <AnimatedCard delay={0.5} className="card">
-          <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3>Recent Activity</h3>
-            <ShieldCheck size={16} color="var(--primary)" />
+            <AnimatedCard className="card stat attention-info" delay={0.2}>
+              <div className="stat-top"><span>Most Active User</span><Cpu size={16} /></div>
+              <h2 style={{ fontSize: '1.2rem' }}>{insights.mostActiveUser?.name || 'N/A'}</h2>
+              <p>
+                {insights.mostActiveUser
+                  ? `${insights.mostActiveUser.email} (${insights.mostActiveUser.activityCount || 0} actions)`
+                  : 'Awaiting user activity'}
+              </p>
+            </AnimatedCard>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginTop: '1.5rem' }}>
-            {recentUsers.length > 0 ? recentUsers.map((u, i) => (
-              <div key={i} style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--success)' }}></div>
-                <div style={{ flex: 1 }}>
-                  <p style={{ fontSize: '0.9rem', color: 'var(--text-main)', fontWeight: 500 }}>{u.name} joined</p>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--text-ghost)' }}>User account created</p>
-                </div>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-ghost)' }}>Just now</span>
+
+          <div className="dashboard-grid">
+            <AnimatedCard className="card" delay={0.25}>
+              <div className="card-header"><h3>System Alerts</h3></div>
+              <ul className="system-list">
+                {alerts.map((alert) => (
+                  <li key={`${alert.type}-${alert.message}`} className={alertClassByType(alert.type)}>
+                    <ShieldCheck size={14} /> {alert.message}
+                  </li>
+                ))}
+              </ul>
+            </AnimatedCard>
+
+            <AnimatedCard className="card" delay={0.3}>
+              <div className="card-header"><h3>Smart Suggestions</h3></div>
+              {suggestions.length === 0 ? (
+                <p className="subtitle">No suggestions needed. System intelligence confirms healthy operations.</p>
+              ) : (
+                <ul className="system-list">
+                  {suggestions.map((item) => (
+                    <li key={item}><Sparkles size={14} /> {item}</li>
+                  ))}
+                </ul>
+              )}
+            </AnimatedCard>
+          </div>
+
+          <AnimatedCard className="card" delay={0.35}>
+            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3>Activity Timeline</h3>
+              <BellRing size={16} />
+            </div>
+            {activityLogs.length === 0 ? (
+              <p className="subtitle">No activity logs available yet. Actions will appear as entities interact with the system.</p>
+            ) : (
+              <div className="timeline">
+                {activityLogs.map((item) => (
+                  <div className="timeline-item" key={item._id}>
+                    <span className={`timeline-dot ${toTimelineTone(item.type)}`} />
+                    <div>
+                      <p>{item.message || 'System event recorded'}</p>
+                      <small>{formatTime(item.timestamp)}</small>
+                    </div>
+                    <ArrowUpRight size={14} />
+                  </div>
+                ))}
               </div>
-            )) : (
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>No recent activity.</p>
             )}
-          </div>
-        </AnimatedCard>
-      </div>
+          </AnimatedCard>
+        </>
+      )}
     </PageTransition>
   );
 };

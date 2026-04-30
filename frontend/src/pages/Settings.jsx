@@ -32,14 +32,21 @@ const Settings = () => {
     }
   };
 
-  if (loading) return <div className="loading-state">Loading settings...</div>;
+  if (loading) {
+    return (
+      <div className="skeleton-stack" style={{ maxWidth: '600px', margin: '0 auto' }}>
+        <div className="skeleton-line" style={{ width: '35%' }} />
+        <div className="skeleton-block" style={{ height: '320px' }} />
+      </div>
+    );
+  }
 
   return (
     <PageTransition className="page-container" style={{ maxWidth: '600px' }}>
       <div className="page-header" style={{ borderBottom: 'none', paddingBottom: '0' }}>
         <div>
-          <h1>Settings</h1>
-          <p className="subtitle">Manage your account preferences and application settings.</p>
+          <h1>System Settings</h1>
+          <p className="subtitle">Tune control surfaces, notifications, and runtime preferences.</p>
         </div>
       </div>
 

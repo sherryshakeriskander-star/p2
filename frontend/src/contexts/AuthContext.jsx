@@ -1,13 +1,15 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth, db } from '../firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { markLoginActivity } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const lastTrackedLoginUidRef = useRef(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(
@@ -15,8 +17,16 @@ export const AuthProvider = ({ children }) => {
       (firebaseUser) => {
         if (!firebaseUser) {
           setUser(null);
+          lastTrackedLoginUidRef.current = null;
           setLoading(false);
           return;
+        }
+
+        if (lastTrackedLoginUidRef.current !== firebaseUser.uid) {
+          lastTrackedLoginUidRef.current = firebaseUser.uid;
+          markLoginActivity(firebaseUser.uid).catch((error) => {
+            console.error('Error tracking login activity:', error);
+          });
         }
 
         setUser({

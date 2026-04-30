@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { Search, UserPlus, Loader2 } from 'lucide-react';
+import { Search, UserPlus, Sparkles } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import UserTable from '../components/UserTable';
 import UserForm from '../components/UserForm';
 import { fetchUsers, createUser, updateUser, deleteUser } from '../services/api';
@@ -12,10 +13,20 @@ const Users = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   useEffect(() => {
     loadUsers();
   }, []);
+
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      setCurrentUser(null);
+      setIsFormOpen(true);
+      searchParams.delete('create');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const loadUsers = async () => {
     try {
@@ -77,12 +88,19 @@ const Users = () => {
     <PageTransition className="page-container">
       <div className="page-header">
         <div>
-          <h1>User Management</h1>
-          <p className="subtitle">Manage your team members and their account permissions here.</p>
+          <h1>User Registry</h1>
+          <p className="subtitle">Track, update, and monitor all registered entities in real time.</p>
         </div>
         <button onClick={handleAddNew} className="btn btn-primary">
-          <UserPlus size={18} /> Add User
+          <UserPlus size={18} /> Register New Entity
         </button>
+      </div>
+
+      <div className="card guidance-card" style={{ marginBottom: '1rem' }}>
+        <p className="subtitle" style={{ margin: 0 }}>
+          <Sparkles size={14} style={{ verticalAlign: 'text-top', marginRight: '0.35rem' }} />
+          Tip: Use `Ctrl+K` to run commands, jump between modules, or inspect a user instantly.
+        </p>
       </div>
 
       <div className="toolbar">
@@ -98,16 +116,29 @@ const Users = () => {
       </div>
 
       {loading ? (
-        <div className="loading-state">
-          <Loader2 size={40} className="spinner" />
-          <p>Loading users...</p>
+        <div className="skeleton-stack">
+          <div className="skeleton-line" style={{ width: '55%' }} />
+          <div className="skeleton-block" style={{ height: '240px' }} />
+          <div className="skeleton-block" style={{ height: '240px' }} />
         </div>
       ) : (
-        <UserTable 
-          users={filteredUsers} 
-          onEdit={handleEdit} 
-          onDelete={handleDelete} 
-        />
+        <>
+          {users.length === 0 && (
+            <div className="card empty-state-panel">
+              <h3>No entities detected</h3>
+              <p>No entities detected - initialize your first user to bring the registry online.</p>
+              <button onClick={handleAddNew} className="btn btn-primary">
+                <UserPlus size={16} /> Create your first user
+              </button>
+            </div>
+          )}
+          <UserTable 
+            users={filteredUsers}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            emptyContent={searchTerm ? 'No entities matched this signal. Try another identifier.' : 'No entities detected - initialize your first user.'}
+          />
+        </>
       )}
 
       {isFormOpen && (

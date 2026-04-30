@@ -23,19 +23,19 @@ const Sidebar = () => {
       <nav className="sidebar-nav" style={{ flex: 1 }}>
         <NavLink to="/" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
           <LayoutDashboard size={18} />
-          <span>Overview</span>
+          <span>Control Center</span>
         </NavLink>
         <NavLink to="/users" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
           <Users size={18} />
-          <span>Customers</span>
+          <span>User Registry</span>
         </NavLink>
         <NavLink to="/tasks" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
           <CheckSquare size={18} />
-          <span>Tasks</span>
+          <span>Mission Queue</span>
         </NavLink>
         <NavLink to="/settings" className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}>
           <Settings size={18} />
-          <span>Settings</span>
+          <span>System Settings</span>
         </NavLink>
       </nav>
       

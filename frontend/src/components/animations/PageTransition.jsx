@@ -7,7 +7,7 @@ const pageVariants = {
   exit: { opacity: 0, y: -20 }
 };
 
-const PageTransition = ({ children, className = '' }) => {
+const PageTransition = ({ children, className = '', style }) => {
   return (
     <motion.div
       initial="initial"
@@ -16,6 +16,7 @@ const PageTransition = ({ children, className = '' }) => {
       variants={pageVariants}
       transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1.0] }}
       className={className}
+      style={style}
     >
       {children}
     </motion.div>
